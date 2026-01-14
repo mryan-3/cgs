@@ -1,15 +1,26 @@
 CC = g++
 CFLAGS = -Wall -Wextra -std=c++11 -I./include -I/usr/local/include -I/opt/homebrew/include
-LDFLAGS = -L/usr/local/lib -L/opt/homebrew/lib -lglfw
+LDFLAGS = -L/usr/local/lib -L/opt/homebrew/lib
 
 # Detect OS
-UNAME_S := $(shell uname -s)
-ifeq ($(UNAME_S),Darwin)
-    # MacOS flags
-    LDFLAGS += -framework OpenGL -framework Cocoa -framework IOKit -framework CoreVideo
+ifeq ($(OS),Windows_NT)
+	# Windows (MinGW/Git Bash)
+	LDFLAGS += -lglfw3 -lopengl32 -lgdi32 -luser32 -lkernel32
+	TARGET_EXT = .exe
+	CLEAN_CMD = rm -rf
 else
-    # Linux flags
-    LDFLAGS += -lGL -ldl -lpthread
+	UNAME_S := $(shell uname -s)
+	ifeq ($(UNAME_S),Darwin)
+		# MacOS
+		LDFLAGS += -lglfw -framework OpenGL -framework Cocoa -framework IOKit -framework CoreVideo
+		TARGET_EXT = 
+		CLEAN_CMD = rm -rf
+	else
+		# Linux
+		LDFLAGS += -lglfw -lGL -ldl -lpthread
+		TARGET_EXT = 
+		CLEAN_CMD = rm -rf
+	endif
 endif
 
 SRC_DIR = src
@@ -18,7 +29,7 @@ BIN_DIR = bin
 
 SOURCES = $(wildcard $(SRC_DIR)/*.cpp)
 OBJECTS = $(patsubst $(SRC_DIR)/%.cpp, $(OBJ_DIR)/%.o, $(SOURCES)) $(OBJ_DIR)/glad.o
-TARGET = $(BIN_DIR)/solar_system
+TARGET = $(BIN_DIR)/solar_system$(TARGET_EXT)
 
 all: $(TARGET)
 
@@ -29,7 +40,7 @@ $(OBJ_DIR)/%.o: $(SRC_DIR)/%.cpp | $(OBJ_DIR)
 	$(CC) $(CFLAGS) -c $< -o $@
 
 $(OBJ_DIR)/glad.o: $(SRC_DIR)/glad.c | $(OBJ_DIR)
-	gcc $(CFLAGS) -c $< -o $@
+	$(CC) $(CFLAGS) -c $< -o $@
 
 $(OBJ_DIR):
 	mkdir -p $(OBJ_DIR)
@@ -38,7 +49,7 @@ $(BIN_DIR):
 	mkdir -p $(BIN_DIR)
 
 clean:
-	rm -rf $(OBJ_DIR) $(BIN_DIR)
+	$(CLEAN_CMD) $(OBJ_DIR) $(BIN_DIR)
 
 run: all
 	./$(TARGET)
